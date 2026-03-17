@@ -1,0 +1,22 @@
+{
+  "name": "20260317_084442_add_image_url_to_categories.json",
+  "message": "add_image_url_to_categories",
+  "created_at": "2026-03-17T08:44:42.808008",
+  "changes": {
+    "new_tables": [],
+    "dropped_tables": [],
+    "modified_tables": [
+      "users",
+      "categories",
+      "products",
+      "price_modifiers",
+      "carts",
+      "cart_items",
+      "orders",
+      "order_items",
+      "event_logs"
+    ]
+  },
+  "model_hash": "6afb3d10e7f812a1",
+  "current_hash": "7deb7778f18611e1"
+}

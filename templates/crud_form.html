@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% block title %}PriceFlow - {{ 'Редактирование' if mode == 'edit' else 'Добавление' }} {{ entity }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="liquid-glass rounded-2xl p-8">
+        <h1 class="text-2xl font-bold gradient-text mb-6">
+            {{ 'Редактирование' if mode == 'edit' else 'Добавление' }} {{ entity }}
+        </h1>
+
+        <form id="crud-form" class="space-y-4" enctype="multipart/form-data">
+            <div id="form-fields">
+                <p class="text-center py-4" style="color:#9ca3af;">Загрузка формы...</p>
+            </div>
+
+            <div class="flex gap-3 pt-4">
+                <button type="submit" class="crud-btn add flex-1 py-2">Сохранить</button>
+                <a href="/crud/{{ entity }}" class="crud-btn delete flex-1 py-2 text-center">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const entity = '{{ entity }}';
+    const mode = '{{ mode }}';
+    const itemId = '{{ item_id }}' || null;
+    let itemData = {};
+
+    async function loadItemData() {
+        if (mode !== 'edit' || !itemId) {
+            renderForm();
+            return;
+        }
+
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/admin/${entity}/${itemId}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                itemData = await response.json();
+                renderForm();
+            } else {
+                showToast('Ошибка загрузки данных', 'error');
+            }
+        } catch (error) {
+            console.error('Error loading item:', error);
+            showToast('Ошибка соединения', 'error');
+        }
+    }
+
+    async function fetchCategories() {
+        const token = localStorage.getItem('token');
+        try {
+            const response = await fetch('/api/categories', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (response.ok) {
+                return await response.json();
+            }
+        } catch (error) {
+            console.error('Error fetching categories:', error);
+        }
+        return [];
+    }
+
+    window.generateSlugFromName = function(name) {
+        return name.toLowerCase()
+            .replace(/[^\w\s-]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-');
+    };
+
+    function renderForm() {
+        const formFields = document.getElementById('form-fields');
+
+        if (entity === 'products') {
+            fetchCategories().then(categories => {
+                formFields.innerHTML = `
+                    <div>
+                        <label class="form-label">Название</label>
+                        <input type="text" name="name" id="product-name" class="form-input" value="${itemData?.name || ''}"
+                               oninput="document.getElementById('product-slug').value = generateSlugFromName(this.value)" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Slug (автоматически)</label>
+                        <input type="text" name="slug" id="product-slug" class="form-input" value="${itemData?.slug || ''}" required>
+                        <p class="text-xs mt-1" style="color:#9ca3af;">Автоматически генерируется из названия</p>
+                    </div>
+                    <div>
+                        <label class="form-label">Описание</label>
+                        <textarea name="description" class="form-input" rows="3">${itemData?.description || ''}</textarea>
+                    </div>
+                    <div>
+                        <label class="form-label">Базовая цена</label>
+                        <input type="number" name="base_price" class="form-input" value="${itemData?.base_price || ''}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Количество</label>
+                        <input type="number" name="stock" class="form-input" value="${itemData?.stock || '0'}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Категория</label>
+                        <select name="category_id" class="form-input" required>
+                            <option value="">Выберите категорию</option>
+                            ${categories.map(cat => `
+                                <option value="${cat.id}" ${itemData?.category_id === cat.id ? 'selected' : ''}>
+                                    ${cat.name}
+                                </option>
+                            `).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Рейтинг</label>
+                        <input type="number" step="0.1" min="0" max="5" name="rating" class="form-input" value="${itemData?.rating || '0'}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Отзывы</label>
+                        <input type="number" min="0" name="reviews" class="form-input" value="${itemData?.reviews || '0'}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Продажи</label>
+                        <input type="number" min="0" name="sales" class="form-input" value="${itemData?.sales || '0'}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Изображение</label>
+                        <div class="flex gap-2 items-center mb-2">
+                            <select id="image-type" class="form-input w-auto" onchange="toggleImageInput()">
+                                <option value="url">По ссылке</option>
+                                <option value="file">Загрузить файл</option>
+                            </select>
+                        </div>
+                        <div id="image-url-input">
+                            <input type="url" name="image_url" class="form-input" placeholder="https://..." value="${itemData?.image_url || ''}">
+                        </div>
+                        <div id="image-file-input" style="display:none;">
+                            <input type="file" name="image_file" accept="image/*" class="form-input">
+                            <p class="text-xs mt-1" style="color:#9ca3af;">Поддерживаются JPG, PNG, GIF до 5MB</p>
+                        </div>
+                        ${itemData?.image_url ? `
+                            <div class="mt-2">
+                                <img src="${itemData.image_url}" alt="Preview" class="w-20 h-20 object-cover rounded-lg">
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+        } else if (entity === 'categories') {
+            formFields.innerHTML = `
+                <div>
+                    <label class="form-label">Название</label>
+                    <input type="text" name="name" id="category-name" class="form-input" value="${itemData?.name || ''}"
+                           oninput="document.getElementById('category-slug').value = generateSlugFromName(this.value)" required>
+                </div>
+                <div>
+                    <label class="form-label">Slug (автоматически)</label>
+                    <input type="text" name="slug" id="category-slug" class="form-input" value="${itemData?.slug || ''}" required>
+                </div>
+                <div>
+                    <label class="form-label">Родительская категория ID</label>
+                    <input type="number" name="parent_id" class="form-input" value="${itemData?.parent_id || ''}">
+                </div>
+                <div>
+                    <label class="form-label">Изображение</label>
+                    <div class="flex gap-2 items-center mb-2">
+                        <select id="image-type" class="form-input w-auto" onchange="toggleImageInput()">
+                            <option value="url">По ссылке</option>
+                            <option value="file">Загрузить файл</option>
+                        </select>
+                    </div>
+                    <div id="image-url-input">
+                        <input type="url" name="image_url" class="form-input" placeholder="https://..." value="${itemData?.image_url || ''}">
+                    </div>
+                    <div id="image-file-input" style="display:none;">
+                        <input type="file" name="image_file" accept="image/*" class="form-input">
+                    </div>
+                </div>
+            `;
+        } else if (entity === 'users') {
+            formFields.innerHTML = `
+                <div>
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-input" value="${itemData?.email || ''}" required>
+                </div>
+                <div>
+                    <label class="form-label">Имя</label>
+                    <input type="text" name="full_name" class="form-input" value="${itemData?.full_name || ''}">
+                </div>
+                <div>
+                    <label class="form-label">Роль</label>
+                    <select name="role" class="form-input">
+                        <option value="customer" ${itemData?.role === 'customer' ? 'selected' : ''}>Покупатель</option>
+                        <option value="admin" ${itemData?.role === 'admin' ? 'selected' : ''}>Админ</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Активен</label>
+                    <input type="checkbox" name="is_active" ${itemData?.is_active ? 'checked' : ''}>
+                </div>
+                <div>
+                    <label class="form-label">Аватар</label>
+                    <div class="flex gap-2 items-center mb-2">
+                        <select id="image-type" class="form-input w-auto" onchange="toggleImageInput()">
+                            <option value="url">По ссылке</option>
+                            <option value="file">Загрузить файл</option>
+                        </select>
+                    </div>
+                    <div id="image-url-input">
+                        <input type="url" name="avatar_url" class="form-input" placeholder="https://..." value="${itemData?.avatar_url || ''}">
+                    </div>
+                    <div id="image-file-input" style="display:none;">
+                        <input type="file" name="avatar_file" accept="image/*" class="form-input">
+                    </div>
+                </div>
+                ${mode === 'add' ? `
+                <div>
+                    <label class="form-label">Пароль</label>
+                    <input type="password" name="password" class="form-input" required>
+                </div>
+                ` : ''}
+            `;
+        } else if (entity === 'modifiers') {
+            formFields.innerHTML = `
+                <div>
+                    <label class="form-label">ID товара</label>
+                    <input type="number" name="product_id" class="form-input" value="${itemData?.product_id || ''}" required>
+                </div>
+                <div>
+                    <label class="form-label">Модификатор (%)</label>
+                    <input type="number" name="modifier" class="form-input" value="${itemData?.modifier || '0'}" required>
+                </div>
+                <div>
+                    <label class="form-label">Причина</label>
+                    <input type="text" name="reason" class="form-input" value="${itemData?.reason || ''}">
+                </div>
+            `;
+        }
+    }
+
+    window.toggleImageInput = function() {
+        const type = document.getElementById('image-type').value;
+        const urlInput = document.getElementById('image-url-input');
+        const fileInput = document.getElementById('image-file-input');
+
+        if (type === 'url') {
+            urlInput.style.display = 'block';
+            fileInput.style.display = 'none';
+        } else {
+            urlInput.style.display = 'none';
+            fileInput.style.display = 'block';
+        }
+    };
+
+    document.getElementById('crud-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
+
+        const formData = new FormData(e.target);
+        const jsonData = {};
+
+        for (let [key, value] of formData.entries()) {
+            if (!key.includes('file') && !(value instanceof File)) {
+                jsonData[key] = value;
+            }
+        }
+
+        if (jsonData.base_price) jsonData.base_price = parseFloat(jsonData.base_price);
+        if (jsonData.stock) jsonData.stock = parseInt(jsonData.stock);
+        if (jsonData.category_id) jsonData.category_id = parseInt(jsonData.category_id) || null;
+        if (jsonData.parent_id) jsonData.parent_id = parseInt(jsonData.parent_id) || null;
+        if (jsonData.modifier) jsonData.modifier = parseInt(jsonData.modifier);
+        if (jsonData.rating) jsonData.rating = parseFloat(jsonData.rating);
+        if (jsonData.reviews) jsonData.reviews = parseInt(jsonData.reviews);
+        if (jsonData.sales) jsonData.sales = parseInt(jsonData.sales);
+
+        jsonData.is_active = jsonData.is_active === 'on';
+
+        try {
+            const url = mode === 'edit'
+                ? `/api/admin/${entity}/${itemId}`
+                : `/api/admin/${entity}`;
+
+            const method = mode === 'edit' ? 'PUT' : 'POST';
+
+            const fileInput = document.querySelector('input[type="file"]');
+            if (fileInput && fileInput.files.length > 0) {
+                const fileFormData = new FormData();
+                fileFormData.append('file', fileInput.files[0]);
+
+                const uploadResponse = await fetch('/api/admin/upload', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: fileFormData
+                });
+
+                if (uploadResponse.ok) {
+                    const uploadResult = await uploadResponse.json();
+                    if (entity === 'users') {
+                        jsonData.avatar_url = uploadResult.url;
+                    } else {
+                        jsonData.image_url = uploadResult.url;
+                    }
+                }
+            }
+
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(jsonData)
+            });
+
+            if (response.ok) {
+                showToast('Данные сохранены', 'success');
+                setTimeout(() => {
+                    window.location.href = `/crud/${entity}`;
+                }, 1500);
+            } else {
+                const error = await response.json();
+                showToast(error.detail || 'Ошибка сохранения', 'error');
+            }
+        } catch (error) {
+            console.error('Error saving:', error);
+            showToast('Ошибка соединения', 'error');
+        }
+    });
+
+    loadItemData();
+</script>
+{% endblock %}

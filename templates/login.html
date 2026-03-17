@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}PriceFlow - Вход{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-10">
+    <div class="liquid-glass rounded-2xl p-8">
+        <h2 class="text-2xl font-bold mb-6 text-center" style="font-family:'Playfair Display',serif; color:#e5e7eb;">Вход в систему</h2>
+
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-bold mb-1" style="color:#FF69B4;">Email</label>
+                <input type="email" id="email" required
+                       class="w-full px-4 py-2 rounded-lg text-sm font-medium"
+                       style="background:rgba(20,25,30,0.8); border:1px solid rgba(255,105,180,0.3); color:#e5e7eb; outline:none;"
+                       onfocus="this.style.borderColor='#FF69B4'"
+                       onblur="this.style.borderColor='rgba(255,105,180,0.3)'">
+            </div>
+
+            <div>
+                <label class="block text-sm font-bold mb-1" style="color:#FF69B4;">Пароль</label>
+                <input type="password" id="password" required
+                       class="w-full px-4 py-2 rounded-lg text-sm font-medium"
+                       style="background:rgba(20,25,30,0.8); border:1px solid rgba(255,105,180,0.3); color:#e5e7eb; outline:none;"
+                       onfocus="this.style.borderColor='#FF69B4'"
+                       onblur="this.style.borderColor='rgba(255,105,180,0.3)'">
+            </div>
+
+            <button type="submit"
+                    class="w-full py-2.5 rounded-lg text-sm font-semibold transition"
+                    style="background:linear-gradient(135deg,#FFB6C1,#FF69B4); color:#0a0f14; font-weight:bold;"
+                    onmouseenter="this.style.opacity='0.9'"
+                    onmouseleave="this.style.opacity='1'">
+                Войти
+            </button>
+        </form>
+
+        <p class="mt-4 text-center text-sm" style="color:#9ca3af;">
+            Нет аккаунта?
+            <a href="/register" style="color:#FF69B4; font-weight:bold;">Зарегистрироваться</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    // Получаем redirect URL из параметров
+    const urlParams = new URLSearchParams(window.location.search);
+    const redirect = urlParams.get('redirect') || '/';
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        try {
+            const formData = new URLSearchParams();
+            formData.append('username', email);
+            formData.append('password', password);
+
+            const response = await fetch('/api/users/token', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: formData
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem('token', data.access_token);
+
+                // Триггерим событие для других вкладок
+                window.dispatchEvent(new StorageEvent('storage', {
+                    key: 'token',
+                    newValue: data.access_token
+                }));
+
+                showToast('Вход выполнен успешно', 'success');
+                setTimeout(() => {
+                    window.location.href = redirect;
+                }, 1500);
+            } else {
+                const error = await response.json();
+                showToast(error.detail || 'Ошибка входа', 'error');
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            showToast('Ошибка соединения', 'error');
+        }
+    });
+</script>
+{% endblock %}

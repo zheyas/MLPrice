@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}PriceFlow - Главная{% endblock %}
+
+{% block content %}
+<!-- Categories -->
+<nav class="w-full pt-5 pb-2">
+    <div class="flex gap-2 overflow-x-auto pb-2" id="categories-bar">
+        <button class="category-chip active flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium" data-cat="all">Все</button>
+        <!-- Категории будут загружены динамически -->
+    </div>
+</nav>
+
+<!-- Products Grid -->
+<div class="flex items-center justify-between mb-4">
+    <h2 id="section-heading" class="text-lg font-bold gradient-text" style="font-family:'Playfair Display',serif;">Все товары</h2>
+    <span id="product-count" class="text-xs" style="color:#9ca3af;">Загрузка...</span>
+</div>
+
+<div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+    <div class="col-span-full text-center py-8" style="color:#9ca3af;">Загрузка товаров...</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let categories = [];
+    let products = [];
+    let currentCategory = 'all';
+    let searchQuery = '';
+
+    async function loadCategories() {
+        try {
+            const response = await fetch('/api/categories');
+            categories = await response.json();
+            renderCategories();
+        } catch (error) {
+            console.error('Error loading categories:', error);
+        }
+    }
+
+    async function loadProducts() {
+        try {
+            const params = new URLSearchParams();
+            if (currentCategory !== 'all') params.append('category', currentCategory);
+            if (searchQuery) params.append('search', searchQuery);
+
+            const response = await fetch(`/api/products?${params}`);
+            products = await response.json();
+            renderProducts();
+        } catch (error) {
+            console.error('Error loading products:', error);
+            document.getElementById('products-grid').innerHTML =
+                '<div class="col-span-full text-center py-8 text-red-500">Ошибка загрузки товаров</div>';
+        }
+    }
+
+    function renderCategories() {
+        const bar = document.getElementById('categories-bar');
+        const allBtn = bar.querySelector('[data-cat="all"]');
+        bar.innerHTML = '';
+        bar.appendChild(allBtn);
+
+        categories.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = 'category-chip flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium';
+            btn.setAttribute('data-cat', cat.slug);
+            btn.textContent = cat.name;
+            bar.appendChild(btn);
+        });
+
+        document.querySelectorAll('.category-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('.category-chip').forEach(c => {
+                    c.classList.remove('active');
+                });
+                chip.classList.add('active');
+                currentCategory = chip.dataset.cat;
+
+                const catNames = { all: 'Все товары' };
+                categories.forEach(c => catNames[c.slug] = c.name);
+                document.getElementById('section-heading').textContent = catNames[currentCategory] || 'Все товары';
+
+                loadProducts();
+            });
+        });
+    }
+
+    function formatPrice(price) {
+        return Math.round(price).toLocaleString('ru-RU') + ' ₽';
+    }
+
+function renderProducts() {
+    const grid = document.getElementById('products-grid');
+    const countEl = document.getElementById('product-count');
+
+    if (!products || products.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-8" style="color:#9ca3af;">Товары не найдены</div>';
+        countEl.textContent = '0 товаров';
+        return;
+    }
+
+    countEl.textContent = `${products.length} товаров`;
+
+    grid.innerHTML = products.map((product, idx) => {
+        // Показываем старую цену ТОЛЬКО если текущая цена НИЖЕ базовой (скидка)
+        const hasDiscount = product.current_price < product.base_price;
+        // Не показываем старую цену если цена выросла
+        const showOldPrice = hasDiscount;
+
+        // Показываем процент только для скидок, для повышения ставим просто "Хит"
+        const discountPercent = hasDiscount ?
+            Math.round((1 - product.current_price / product.base_price) * 100) : 0;
+
+        const reviewsCount = product.reviews || Math.floor(Math.random() * 800) + 45;
+
+        return `
+            <div class="liquid-glass rounded-2xl overflow-hidden flex flex-col h-full cursor-pointer relative transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(255,105,180,0.3)] anim-in group"
+                 style="animation-delay: ${idx * 0.05}s"
+                 data-product-id="${product.id}">
+
+                <!-- Секция картинки -->
+                <div class="relative w-full aspect-[4/3] bg-white flex items-center justify-center p-6 sm:p-8">
+                    ${product.image_url ?
+                        `<img src="${product.image_url}" alt="${product.name}"
+                              class="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-110 mix-blend-multiply">` :
+                        `<div class="text-5xl opacity-30 drop-shadow-md">📦</div>`
+                    }
+
+                    <!-- Бейджики - только скидка или хит -->
+                    <div class="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
+                        ${hasDiscount ? `
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white shadow-lg backdrop-blur-md border border-white/20"
+                                  style="background: linear-gradient(135deg, rgba(239,68,68,0.9), rgba(225,29,72,0.9));">
+                                –${discountPercent}%
+                            </span>
+                        ` : ''}
+                    </div>
+
+                    ${product.sales > 100 ? `
+                        <div class="absolute top-3 right-3 z-10">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white shadow-lg backdrop-blur-md border border-white/20 flex items-center gap-1"
+                                  style="background: linear-gradient(135deg, rgba(249,115,22,0.95), rgba(234,88,12,0.95));">
+                                🔥 Хит
+                            </span>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- Секция информации -->
+                <div class="p-5 flex flex-col flex-1 gap-3 border-t border-[rgba(255,105,180,0.15)] bg-[#0f151c]/90 backdrop-blur-xl">
+
+                    <!-- Название -->
+                    <h3 class="text-[15px] font-semibold text-gray-100 leading-snug line-clamp-2 h-10" title="${product.name}">
+                        ${product.name}
+                    </h3>
+
+                    <!-- Рейтинг -->
+                    <div class="flex items-center gap-1.5 text-xs mt-auto">
+                        <div class="flex text-[#FFD700] drop-shadow-[0_0_8px_rgba(255,215,0,0.4)]">
+                            ${'★'.repeat(Math.floor(product.rating || 4))}<span class="text-gray-600">${'★'.repeat(5 - Math.floor(product.rating || 4))}</span>
+                        </div>
+                        <span class="text-gray-500 font-medium">(${reviewsCount})</span>
+                    </div>
+
+                    <!-- Цена - старая показываем только при скидке -->
+                    <div class="flex items-end gap-2.5 flex-wrap min-h-[32px] pt-1.5">
+                        <span class="text-[22px] font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-[#FFB6C1] to-[#FF1493] drop-shadow-sm">
+                            ${formatPrice(product.current_price)}
+                        </span>
+                        ${showOldPrice ? `
+                            <span class="text-[13px] font-medium text-gray-500 line-through decoration-gray-500/50 mb-1">
+                                ${formatPrice(product.base_price)}
+                            </span>
+                        ` : ''}
+                    </div>
+
+                    <!-- Кнопка -->
+                    <button class="add-cart-btn mt-3 w-full py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transform active:scale-95"
+                            onclick="addToCart(${product.id}); event.stopPropagation();">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                        В корзину
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+    async function addToCart(productId) {
+        if (!authToken) {
+            showToast('Необходимо войти в систему', 'error');
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/cart/add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${authToken}`
+                },
+                body: JSON.stringify({ product_id: productId, quantity: 1 })
+            });
+
+            if (response.ok) {
+                showToast('Товар добавлен в корзину', 'success');
+                updateCartCount();
+            } else {
+                const error = await response.json();
+                showToast(error.detail || 'Ошибка добавления', 'error');
+            }
+        } catch (error) {
+            console.error('Error adding to cart:', error);
+            showToast('Ошибка соединения', 'error');
+        }
+    }
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        loadProducts();
+    });
+
+    loadCategories();
+    loadProducts();
+</script>
+{% endblock %}

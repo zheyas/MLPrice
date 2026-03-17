@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}PriceFlow - CRUD {{ entity }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold gradient-text">Управление: {{ entity }}</h1>
+        <a href="/crud/{{ entity }}/add" class="crud-btn add px-4 py-2">
+            <i data-lucide="plus" style="width:16px;height:16px; display:inline;"></i>
+            Добавить
+        </a>
+    </div>
+
+    <div class="liquid-glass rounded-2xl p-6">
+        <div class="overflow-x-auto">
+            <table class="crud-table" id="crud-table">
+                <thead id="table-header">
+                    <tr><th colspan="10" class="text-center py-4">Загрузка...</th></tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const entity = '{{ entity }}';
+    let data = [];
+
+    async function loadData() {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/admin/${entity}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                data = await response.json();
+                renderTable();
+            } else {
+                showToast('Ошибка загрузки данных', 'error');
+            }
+        } catch (error) {
+            console.error('Error loading data:', error);
+            showToast('Ошибка соединения', 'error');
+        }
+    }
+
+    function renderTable() {
+        const header = document.getElementById('table-header');
+        const body = document.getElementById('table-body');
+
+        if (!data || data.length === 0) {
+            header.innerHTML = '<tr><th colspan="10" class="text-center py-4">Нет данных</th></tr>';
+            body.innerHTML = '';
+            return;
+        }
+
+        const columns = Object.keys(data[0]).filter(key =>
+            !['hashed_password', 'password'].includes(key) &&
+            !key.endsWith('_at') &&
+            key !== 'id'
+        );
+
+        header.innerHTML = `
+            <tr>
+                <th>ID</th>
+                ${columns.map(col => `<th>${col.replace('_', ' ').toUpperCase()}</th>`).join('')}
+                <th>ДЕЙСТВИЯ</th>
+            </tr>
+        `;
+
+        body.innerHTML = data.map(item => `
+            <tr>
+                <td>${item.id}</td>
+                ${columns.map(col => {
+                    let value = item[col];
+                    if (value === null || value === undefined) return '<td>-</td>';
+                    if (typeof value === 'boolean') return `<td>${value ? '✓' : '✗'}</td>`;
+                    if (typeof value === 'object') return `<td>${JSON.stringify(value).substring(0, 30)}</td>`;
+                    if (typeof value === 'string' && value.length > 30) return `<td>${value.substring(0, 30)}...</td>`;
+                    if (col === 'price' || col === 'base_price' || col === 'total_amount') {
+                        return `<td>${new Intl.NumberFormat('ru-RU').format(value)} ₽</td>`;
+                    }
+                    if (col === 'image_url' || col === 'avatar_url') {
+                        return `<td>${value ? '✅' : '❌'}</td>`;
+                    }
+                    return `<td>${value}</td>`;
+                }).join('')}
+                <td>
+                    <a href="/crud/${entity}/edit/${item.id}" class="crud-btn edit mr-1" title="Редактировать">
+                        <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+                    </a>
+                    <button onclick="viewItem(${item.id})" class="crud-btn view mr-1" title="Просмотр">
+                        <i data-lucide="eye" style="width:14px;height:14px;"></i>
+                    </button>
+                    <button onclick="deleteItem(${item.id})" class="crud-btn delete" title="Удалить">
+                        <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+
+        lucide.createIcons();
+    }
+
+    function viewItem(id) {
+        const item = data.find(i => i.id === id);
+        if (!item) return;
+
+        alert(JSON.stringify(item, null, 2));
+    }
+
+    async function deleteItem(id) {
+        if (!confirm('Вы уверены, что хотите удалить эту запись?')) return;
+
+        const token = localStorage.getItem('token');
+        try {
+            const response = await fetch(`/api/admin/${entity}/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                showToast('Запись удалена', 'success');
+                loadData();
+            } else {
+                showToast('Ошибка удаления', 'error');
+            }
+        } catch (error) {
+            console.error('Error deleting:', error);
+            showToast('Ошибка соединения', 'error');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadData);
+</script>
+{% endblock %}

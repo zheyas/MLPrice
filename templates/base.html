@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PriceFlow Marketplace{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; font-family: 'Manrope', sans-serif; }
+        
+        body {
+            background: linear-gradient(135deg, #0a0f14 0%, #1a1f25 50%, #0f151c 100%);
+            color: #e5e7eb;
+        }
+
+        .liquid-glass {
+            background: linear-gradient(145deg,
+                rgba(255, 182, 193, 0.35) 0%,
+                rgba(253, 252, 251, 0.25) 50%,
+                rgba(255, 105, 180, 0.3) 100%
+            );
+            backdrop-filter: blur(12px) saturate(180%);
+            -webkit-backdrop-filter: blur(12px) saturate(180%);
+            border: 1.5px solid rgba(255, 105, 180, 0.4);
+            box-shadow:
+                0 12px 40px -8px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 105, 180, 0.1) inset,
+                0 0 20px rgba(255, 105, 180, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .liquid-glass:hover {
+            background: linear-gradient(145deg,
+                rgba(255, 182, 193, 0.45) 0%,
+                rgba(253, 252, 251, 0.35) 50%,
+                rgba(255, 105, 180, 0.4) 100%
+            );
+            border-color: rgba(255, 105, 180, 0.7);
+            box-shadow:
+                0 20px 50px -12px rgba(0, 0, 0, 0.7),
+                0 0 0 2px rgba(255, 105, 180, 0.2) inset,
+                0 0 40px rgba(255, 105, 180, 0.3);
+            transform: translateY(-6px) scale(1.02);
+        }
+
+        .liquid-glass::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg,
+                transparent,
+                rgba(255, 182, 193, 0.2),
+                rgba(253, 252, 251, 0.1),
+                rgba(255, 105, 180, 0.2),
+                transparent
+            );
+            transition: left 0.7s ease;
+            pointer-events: none;
+        }
+
+        .liquid-glass:hover::before {
+            left: 100%;
+        }
+
+        .nav-glass {
+            background: rgba(10, 15, 20, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 105, 180, 0.25);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .category-chip {
+            transition: all 0.3s ease;
+            background: rgba(20, 25, 30, 0.7);
+            border: 1px solid rgba(255, 105, 180, 0.2);
+            color: #e5e7eb;
+            backdrop-filter: blur(8px);
+        }
+
+        .category-chip:hover {
+            background: linear-gradient(145deg,
+                rgba(255, 182, 193, 0.2),
+                rgba(253, 252, 251, 0.1)
+            );
+            border-color: rgba(255, 105, 180, 0.8);
+            color: #FF69B4;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 105, 180, 0.2);
+        }
+
+        .category-chip.active {
+            background: linear-gradient(145deg,
+                rgba(255, 182, 193, 0.25),
+                rgba(253, 252, 251, 0.15)
+            );
+            border-color: #FF69B4;
+            color: #FF69B4;
+            box-shadow: 0 0 20px rgba(255, 105, 180, 0.3);
+        }
+
+        #promo-banner {
+            background: linear-gradient(90deg,
+                rgba(255, 182, 193, 0.15),
+                rgba(253, 252, 251, 0.25),
+                rgba(255, 105, 180, 0.15)
+            );
+            color: #FF69B4;
+            border-bottom: 1px solid rgba(255, 105, 180, 0.2);
+            text-shadow: 0 0 10px rgba(255, 105, 180, 0.5);
+        }
+
+        .add-cart-btn {
+            background: linear-gradient(135deg, #FFB6C1, #FF69B4);
+            color: #0a0f14;
+            font-weight: 600;
+            border: none;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .add-cart-btn:hover {
+            background: linear-gradient(135deg, #FFC0CB, #FF1493);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 105, 180, 0.4);
+        }
+
+        .admin-panel {
+            background: rgba(10, 15, 20, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(255, 105, 180, 0.25);
+            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .chat-panel {
+            position: fixed;
+            right: 0;
+            top: 0;
+            height: 100%;
+            width: 100%;
+            max-width: 450px;
+            background: rgba(10, 15, 20, 0.95);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(255, 105, 180, 0.25);
+            box-shadow: -4px 0 30px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .chat-panel.open {
+            transform: translateX(0);
+        }
+
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 105, 180, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .chat-message {
+            padding: 12px 16px;
+            border-radius: 16px;
+            max-width: 80%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .chat-message.user {
+            background: rgba(255, 105, 180, 0.15);
+            border: 1px solid rgba(255, 105, 180, 0.3);
+            align-self: flex-end;
+            color: #FF69B4;
+        }
+
+        .chat-message.bot {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            align-self: flex-start;
+            color: #22c55e;
+        }
+
+        .chat-message.system {
+            background: rgba(100, 116, 139, 0.1);
+            border: 1px solid rgba(100, 116, 139, 0.2);
+            align-self: center;
+            color: #94a3b8;
+            font-style: italic;
+            font-size: 12px;
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            border-top: 1px solid rgba(255, 105, 180, 0.2);
+            background: rgba(10, 15, 20, 0.8);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            background: rgba(20, 25, 30, 0.8);
+            border: 1px solid rgba(255, 105, 180, 0.3);
+            border-radius: 24px;
+            color: #e5e7eb;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .chat-input:focus {
+            border-color: #FF69B4;
+        }
+
+        .chat-send {
+            width: 44px;
+            height: 44px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #FFB6C1, #FF69B4);
+            border: none;
+            color: #0a0f14;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .chat-send:hover {
+            transform: scale(1.05);
+            opacity: 0.9;
+        }
+
+        .chat-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .chat-suggestion {
+            padding: 6px 14px;
+            background: rgba(255, 105, 180, 0.1);
+            border: 1px solid rgba(255, 105, 180, 0.3);
+            border-radius: 20px;
+            font-size: 12px;
+            color: #FF69B4;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chat-suggestion:hover {
+            background: rgba(255, 105, 180, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .chat-close {
+            background: none;
+            border: none;
+            color: #FF69B4;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+
+        .chat-close:hover {
+            background: rgba(255, 105, 180, 0.1);
+        }
+
+        .chat-toggle {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            background: linear-gradient(135deg, #FFB6C1, #FF69B4);
+            border: none;
+            color: #0a0f14;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(255, 105, 180, 0.3);
+            z-index: 90;
+            transition: all 0.3s ease;
+        }
+
+        .chat-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(255, 105, 180, 0.4);
+        }
+
+        .chat-toggle.open {
+            background: rgba(255, 71, 87, 0.9);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Auto-update badge */
+        .auto-update-badge {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            padding: 8px 16px;
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 24px;
+            color: #22c55e;
+            font-size: 12px;
+            backdrop-filter: blur(8px);
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 8px 12px;
+            background: rgba(100, 116, 139, 0.1);
+            border-radius: 16px;
+            align-self: flex-start;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #94a3b8;
+            border-radius: 3px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+            30% { opacity: 1; transform: translateY(-4px); }
+        }
+
+        /* CRUD Table Styles */
+        .crud-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .crud-table th {
+            text-align: left;
+            padding: 12px 8px;
+            color: #FF69B4;
+            font-weight: 600;
+            border-bottom: 2px solid rgba(255, 105, 180, 0.3);
+        }
+
+        .crud-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .crud-table tr:hover {
+            background: rgba(255, 105, 180, 0.1);
+        }
+
+        .entity-tab {
+            transition: all 0.3s ease;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            background: rgba(20, 25, 30, 0.7);
+            border: 1px solid rgba(255, 105, 180, 0.2);
+            color: #e5e7eb;
+        }
+
+        .entity-tab:hover {
+            background: rgba(255, 105, 180, 0.15);
+            border-color: rgba(255, 105, 180, 0.8);
+            color: #FF69B4;
+        }
+
+        .entity-tab.active {
+            background: rgba(255, 105, 180, 0.2);
+            border-color: #FF69B4;
+            color: #FF69B4;
+        }
+
+        .crud-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .crud-btn.edit {
+            background: rgba(255, 105, 180, 0.2);
+            color: #FF69B4;
+        }
+
+        .crud-btn.edit:hover {
+            background: rgba(255, 105, 180, 0.3);
+        }
+
+        .crud-btn.delete {
+            background: rgba(255, 71, 87, 0.2);
+            color: #ff4757;
+        }
+
+        .crud-btn.delete:hover {
+            background: rgba(255, 71, 87, 0.3);
+        }
+
+        .crud-btn.add {
+            background: linear-gradient(135deg, #FFB6C1, #FF69B4);
+            color: #0a0f14;
+            font-weight: 600;
+        }
+
+        .crud-btn.add:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .crud-btn.view {
+            background: rgba(100, 116, 139, 0.2);
+            color: #94a3b8;
+        }
+
+        .crud-btn.view:hover {
+            background: rgba(100, 116, 139, 0.3);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: rgba(10, 15, 20, 0.95);
+            border: 1px solid rgba(255, 105, 180, 0.3);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            background: rgba(20, 25, 30, 0.8);
+            border: 1px solid rgba(255, 105, 180, 0.3);
+            border-radius: 8px;
+            color: #e5e7eb;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: #FF69B4;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            color: #FF69B4;
+            font-weight: 600;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Nav -->
+    <header class="nav-glass sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <a href="/" class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, #FFB6C1, #FF69B4);">
+                        <i data-lucide="zap" style="width:20px;height:20px;color:#0a0f14;"></i>
+                    </div>
+                    <span id="site-title" class="text-xl font-bold tracking-tight gradient-text" style="font-family:'Playfair Display',serif;">PriceFlow</span>
+                </a>
+            </div>
+            <div class="hidden md:flex flex-1 max-w-xl mx-8">
+                <div class="w-full relative">
+                    <input type="text" id="search-input" placeholder="Искать товары..."
+                           class="w-full px-4 py-2.5 pl-10 rounded-xl text-sm"
+                           style="background:rgba(20,25,30,0.8); border:1px solid rgba(255,105,180,0.3); color:#e5e7eb; outline:none; backdrop-filter:blur(8px);"
+                           onfocus="this.style.borderColor='#FF69B4'"
+                           onblur="this.style.borderColor='rgba(255,105,180,0.3)'">
+                    <i data-lucide="search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:#FF69B4;"></i>
+                </div>
+            </div>
+            <div class="flex items-center gap-4" id="auth-buttons">
+                <a href="/cart" id="cart-btn" class="relative p-2 rounded-lg transition hover:bg-white/5" style="color:#FF69B4;">
+                    <i data-lucide="shopping-cart" style="width:22px;height:22px;"></i>
+                    <span id="cart-count" class="absolute -top-1 -right-1 w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center" style="background:#ff4757;color:#fff;display:none;">0</span>
+                </a>
+                <div id="auth-button-container"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Promo Banner -->
+    <div id="promo-banner" class="w-full py-2 text-center text-sm font-medium">
+        🔥 Динамические цены обновляются в реальном времени — следите за скидками!
+    </div>
+
+    <!-- Auto-update badge -->
+    <div class="auto-update-badge" id="auto-update-badge">
+        <i data-lucide="clock" style="width:14px;height:14px;"></i>
+        <span id="last-update-time">Обновление...</span>
+    </div>
+
+    <!-- Chat Toggle Button -->
+    <button class="chat-toggle" id="chat-toggle" title="Чат с моделью ценообразования">
+        <i data-lucide="message-square" style="width:24px;height:24px;"></i>
+    </button>
+
+    <!-- Chat Panel -->
+    <div class="chat-panel" id="chat-panel">
+        <div class="chat-header">
+            <h3 class="font-bold gradient-text">Чат с моделью ценообразования</h3>
+            <button class="chat-close" id="chat-close">
+                <i data-lucide="x" style="width:20px;height:20px;"></i>
+            </button>
+        </div>
+
+        <div class="chat-messages-container" id="chat-messages">
+            <div class="chat-message bot">
+                Здравствуйте! Я модель динамического ценообразования. Расскажите, что не так с ценами?
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <div class="chat-suggestions" id="chat-suggestions">
+                <span class="chat-suggestion" data-text="Наушники не покупают уже 10 дней">📉 Наушники не покупают</span>
+                <span class="chat-suggestion" data-text="Кроссовки — хит продаж, можно поднять цену">📈 Кроссовки — хит</span>
+                <span class="chat-suggestion" data-text="Конкуренты снизили цены на чехлы на 20%">⚔️ Конкуренты снизили</span>
+                <span class="chat-suggestion" data-text="Сезонная распродажа −15% на всё">🏷️ Сезонная распродажа</span>
+                <span class="chat-suggestion" data-text="Сбросить все цены к базовым">🔄 Сброс цен</span>
+            </div>
+
+            <div class="chat-input-wrapper">
+                <input type="text" id="chat-input" class="chat-input" placeholder="Опишите ситуацию..." autocomplete="off">
+                <button class="chat-send" id="chat-send">
+                    <i data-lucide="send" style="width:18px;height:18px;"></i>
+                </button>
+            </div>
+
+            <div class="text-xs text-right text-[#9ca3af]">
+                <span id="model-status">Модель: активна</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto w-full px-4 py-4 flex-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full py-6 mt-8 text-center text-xs">
+        PriceFlow © 2025 · Динамическое ценообразование
+    </footer>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- CRUD Admin Panel -->
+    <div id="crud-overlay" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/50" id="crud-backdrop"></div>
+        <aside class="admin-panel absolute right-0 top-0 h-full w-full max-w-4xl overflow-y-auto p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold gradient-text">CRUD Панель управления</h2>
+                <button id="crud-close" class="p-2 rounded-lg transition hover:bg-white/5 text-[#FF69B4]">
+                    <i data-lucide="x" style="width:20px;height:20px;"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mb-6 pb-2 border-b border-[#FF69B4]/20">
+                <button class="entity-tab active" data-entity="products">Товары</button>
+                <button class="entity-tab" data-entity="categories">Категории</button>
+                <button class="entity-tab" data-entity="users">Пользователи</button>
+                <button class="entity-tab" data-entity="orders">Заказы</button>  <!-- Новая вкладка -->
+                <button class="entity-tab" data-entity="modifiers">Модификаторы цен</button>
+            </div>
+
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="entity-title" class="text-lg font-medium text-[#FF69B4]">Управление товарами</h3>
+                <button id="add-entity-btn" class="crud-btn add px-4 py-2">
+                    <i data-lucide="plus" style="width:14px;height:14px;"></i>
+                    Добавить
+                </button>
+            </div>
+
+            <div id="crud-table-container" class="overflow-x-auto">
+                <table class="crud-table">
+                    <thead id="table-header"></thead>
+                    <tbody id="table-body">
+                        <tr>
+                            <td colspan="10" class="text-center py-8" style="color:#9ca3af;">Загрузка данных...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </aside>
+    </div>
+
+    <!-- CRUD Modal (для создания/редактирования) -->
+    <div id="crud-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modal-title" class="text-lg font-bold gradient-text">Добавление записи</h3>
+                <button id="modal-close" class="text-[#FF69B4] hover:opacity-70">
+                    <i data-lucide="x" style="width:20px;height:20px;"></i>
+                </button>
+            </div>
+            <form id="crud-form" class="space-y-4" enctype="multipart/form-data">
+                <div id="form-fields"></div>
+                <div class="flex gap-3 pt-4">
+                    <button type="submit" class="crud-btn add flex-1 py-2">Сохранить</button>
+                    <button type="button" id="modal-cancel" class="crud-btn delete flex-1 py-2">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+    let cartCount = 0;
+    let authToken = localStorage.getItem('token');
+    let currentUser = null;
+    let isChatOpen = false;
+    let currentEntity = 'products';
+    let crudData = [];
+
+    // Синхронизация токена между вкладками
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'token') {
+            authToken = e.newValue;
+            checkAuthAndUpdateUI();
+        }
+    });
+
+    // Переопределяем fetch для автоматического добавления токена
+    const originalFetch = window.fetch;
+    window.fetch = function(url, options = {}) {
+        const token = localStorage.getItem('token');
+        if (token) {
+            options.headers = {
+                ...options.headers,
+                'Authorization': `Bearer ${token}`
+            };
+        }
+        return originalFetch(url, options);
+    };
+
+    function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.textContent = msg;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    async function updateCartCount() {
+        if (!authToken) return;
+        try {
+            const response = await fetch('/api/cart', {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            if (response.ok) {
+                const cart = await response.json();
+                cartCount = cart.items_count || 0;
+                const countEl = document.getElementById('cart-count');
+                if (cartCount > 0) {
+                    countEl.style.display = 'flex';
+                    countEl.textContent = cartCount;
+                } else {
+                    countEl.style.display = 'none';
+                }
+            }
+        } catch (error) {
+            console.error('Error updating cart count:', error);
+        }
+    }
+
+    let lastUpdateTime = localStorage.getItem('lastPriceUpdate') ? new Date(parseInt(localStorage.getItem('lastPriceUpdate'))) : null;
+
+    function updateLastUpdateDisplay() {
+        const badge = document.getElementById('last-update-time');
+        if (lastUpdateTime) {
+            const minutes = Math.floor((new Date() - lastUpdateTime) / 60000);
+            if (minutes < 60) {
+                badge.textContent = `Обновлено ${minutes} мин назад`;
+            } else {
+                const hours = Math.floor(minutes / 60);
+                badge.textContent = `Обновлено ${hours} ч назад`;
+            }
+        } else {
+            badge.textContent = 'Ожидание обновления...';
+        }
+    }
+
+    async function triggerPriceUpdate() {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        try {
+            const response = await fetch('/api/admin/ml/apply-hourly', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                lastUpdateTime = new Date();
+                localStorage.setItem('lastPriceUpdate', lastUpdateTime.getTime().toString());
+                updateLastUpdateDisplay();
+                showToast(data.message || 'Цены обновлены', 'success');
+            }
+        } catch (error) {
+            console.error('Error triggering price update:', error);
+        }
+    }
+
+    setInterval(() => {
+        updateLastUpdateDisplay();
+        if (!lastUpdateTime || (new Date() - lastUpdateTime) > 60 * 60 * 1000) {
+            triggerPriceUpdate();
+        }
+    }, 60000);
+
+    async function checkAuthAndUpdateUI() {
+        const token = localStorage.getItem('token');
+        const container = document.getElementById('auth-button-container');
+
+        if (!token) {
+            container.innerHTML = `
+                <div class="flex gap-2">
+                    <a href="/login" class="px-4 py-2 rounded-lg text-xs font-semibold transition"
+                       style="background:rgba(20,25,30,0.8); border:1px solid #FF69B4; color:#FF69B4; backdrop-filter:blur(8px);">
+                        Войти
+                    </a>
+                    <a href="/register" class="px-4 py-2 rounded-lg text-xs font-semibold transition"
+                       style="background:linear-gradient(135deg,#FFB6C1,#FF69B4); color:#0a0f14;">
+                        Регистрация
+                    </a>
+                </div>
+            `;
+        } else {
+            try {
+                const response = await fetch('/api/users/me', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    const user = await response.json();
+                    currentUser = user;
+                    container.innerHTML = `
+                        <div class="flex gap-2">
+                            <a href="/profile" class="px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2"
+                               style="background:rgba(20,25,30,0.8); border:1px solid #FF69B4; color:#FF69B4; backdrop-filter:blur(8px);">
+                                <i data-lucide="user" style="width:14px;height:14px;"></i>
+                                ${user.full_name || 'Личный кабинет'}
+                            </a>
+                            ${user.role === 'admin' ? `
+                                <button id="crud-toggle" class="px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
+                                        style="background:rgba(20,25,30,0.8); border:1px solid #FF69B4; color:#FF69B4;">
+                                    <i data-lucide="database" style="width:14px;height:14px;"></i> CRUD
+                                </button>
+                            ` : ''}
+                            <button onclick="logout()" class="px-3 py-2 rounded-lg text-xs font-semibold transition"
+                                    style="background:rgba(255,71,87,0.2); border:1px solid #ff4757; color:#ff4757;">
+                                Выйти
+                            </button>
+                        </div>
+                    `;
+
+                    if (user.role === 'admin') {
+                        setTimeout(() => {
+                            document.getElementById('crud-toggle')?.addEventListener('click', () => {
+                                document.getElementById('crud-overlay').style.display = 'block';
+                                loadCrudData('products');
+                            });
+                        }, 100);
+                    }
+
+                    lucide.createIcons();
+                } else if (response.status === 401) {
+                    localStorage.removeItem('token');
+                    checkAuthAndUpdateUI();
+                }
+            } catch (error) {
+                console.error('Auth check error:', error);
+            }
+        }
+        updateCartCount();
+    }
+
+    function logout() {
+        localStorage.removeItem('token');
+        // Триггерим событие для других вкладок
+        window.dispatchEvent(new StorageEvent('storage', {
+            key: 'token',
+            newValue: null
+        }));
+        window.location.href = '/';
+    }
+
+    function toggleChat() {
+        const panel = document.getElementById('chat-panel');
+        const toggle = document.getElementById('chat-toggle');
+
+        isChatOpen = !isChatOpen;
+
+        if (isChatOpen) {
+            panel.classList.add('open');
+            toggle.classList.add('open');
+            toggle.innerHTML = '<i data-lucide="x" style="width:24px;height:24px;"></i>';
+        } else {
+            panel.classList.remove('open');
+            toggle.classList.remove('open');
+            toggle.innerHTML = '<i data-lucide="message-square" style="width:24px;height:24px;"></i>';
+        }
+
+        lucide.createIcons();
+    }
+
+    async function sendChatMessage() {
+        const input = document.getElementById('chat-input');
+        const message = input.value.trim();
+        if (!message) return;
+
+        const messages = document.getElementById('chat-messages');
+
+        messages.innerHTML += `<div class="chat-message user">${message}</div>`;
+        input.value = '';
+
+        messages.innerHTML += `
+            <div class="typing-indicator" id="typing-indicator">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        `;
+        messages.scrollTop = messages.scrollHeight;
+
+        try {
+            const token = localStorage.getItem('token');
+            const response = await fetch('/api/admin/command', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ text: message })
+            });
+
+            document.getElementById('typing-indicator')?.remove();
+
+            if (response.ok) {
+                const results = await response.json();
+
+                if (results.length === 0) {
+                    messages.innerHTML += `<div class="chat-message bot">Не удалось найти товары для обработки</div>`;
+                } else {
+                    results.forEach(result => {
+                        const changePercent = ((result.new_price / result.old_price) - 1) * 100;
+                        const changeSign = changePercent > 0 ? '+' : '';
+
+                        messages.innerHTML += `
+                            <div class="chat-message bot">
+                                <div style="font-weight:600; margin-bottom:4px;">${result.product_name}</div>
+                                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                                    <span style="color:#9ca3af; text-decoration:line-through;">${result.old_price.toLocaleString('ru-RU')} ₽</span>
+                                    <i data-lucide="arrow-right" style="width:14px;height:14px; color:#FF69B4;"></i>
+                                    <span style="color:#22c55e; font-weight:600;">${result.new_price.toLocaleString('ru-RU')} ₽</span>
+                                    <span style="color:${changePercent > 0 ? '#22c55e' : '#ff4757'}; font-size:11px;">
+                                        (${changeSign}${changePercent.toFixed(1)}%)
+                                    </span>
+                                </div>
+                                <div style="color:#9ca3af; font-size:11px;">${result.reason}</div>
+                            </div>
+                        `;
+                    });
+
+                    triggerPriceUpdate();
+                }
+            } else {
+                const error = await response.json();
+                messages.innerHTML += `<div class="chat-message bot" style="color:#ff4757;">Ошибка: ${error.detail || 'Неизвестная ошибка'}</div>`;
+            }
+        } catch (error) {
+            document.getElementById('typing-indicator')?.remove();
+            messages.innerHTML += `<div class="chat-message bot" style="color:#ff4757;">Ошибка соединения</div>`;
+        }
+
+        messages.scrollTop = messages.scrollHeight;
+        lucide.createIcons();
+    }
+
+    async function loadCrudData(entity) {
+        currentEntity = entity;
+        const token = localStorage.getItem('token');
+        if (!token) return;
+
+        try {
+            const response = await fetch(`/api/admin/${entity}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                crudData = await response.json();
+                renderCrudTable(entity, crudData);
+            } else {
+                showToast('Ошибка загрузки данных', 'error');
+            }
+        } catch (error) {
+            console.error('Error loading CRUD data:', error);
+            showToast('Ошибка соединения', 'error');
+        }
+    }
+
+    function renderCrudTable(entity, data) {
+        const header = document.getElementById('table-header');
+        const body = document.getElementById('table-body');
+        const title = document.getElementById('entity-title');
+
+        const titles = {
+            products: 'Управление товарами',
+            categories: 'Управление категориями',
+            users: 'Управление пользователями',
+            modifiers: 'История изменений цен'
+        };
+        title.textContent = titles[entity] || 'Управление';
+
+        if (!data || data.length === 0) {
+            body.innerHTML = `<tr><td colspan="10" class="text-center py-8" style="color:#9ca3af;">Нет данных</td></tr>`;
+            header.innerHTML = '';
+            return;
+        }
+
+        const columns = Object.keys(data[0]).filter(key =>
+            !['hashed_password', 'password'].includes(key) &&
+            !key.endsWith('_at') &&
+            key !== 'id'
+        );
+
+        header.innerHTML = `
+            <tr>
+                <th>ID</th>
+                ${columns.map(col => `<th>${col.replace('_', ' ').toUpperCase()}</th>`).join('')}
+                <th>ДЕЙСТВИЯ</th>
+            </tr>
+        `;
+
+        body.innerHTML = data.map(item => {
+            return `
+                <tr>
+                    <td>${item.id}</td>
+                    ${columns.map(col => {
+                        let value = item[col];
+                        if (value === null || value === undefined) return '<td>-</td>';
+                        if (typeof value === 'boolean') return `<td>${value ? '✓' : '✗'}</td>`;
+                        if (typeof value === 'object') return `<td>${JSON.stringify(value).substring(0, 30)}</td>`;
+                        if (typeof value === 'string' && value.length > 30) return `<td>${value.substring(0, 30)}...</td>`;
+                        if (col === 'price' || col === 'base_price' || col === 'total_amount') {
+                            return `<td>${new Intl.NumberFormat('ru-RU').format(value)} ₽</td>`;
+                        }
+                        if (col === 'image_url' || col === 'avatar_url') {
+                            return `<td>${value ? '✅' : '❌'}</td>`;
+                        }
+                        return `<td>${value}</td>`;
+                    }).join('')}
+                    <td>
+                        <a href="/crud/${entity}/edit/${item.id}" class="crud-btn edit mr-1" title="Редактировать">
+                            <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+                        </a>
+                        <button onclick="viewEntity(${item.id})" class="crud-btn view mr-1" title="Просмотр">
+                            <i data-lucide="eye" style="width:14px;height:14px;"></i>
+                        </button>
+                        <button onclick="deleteEntity(${item.id})" class="crud-btn delete" title="Удалить">
+                            <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        lucide.createIcons();
+    }
+
+    function viewEntity(id) {
+        const item = crudData.find(i => i.id === id);
+        if (!item) return;
+
+        alert(JSON.stringify(item, null, 2));
+    }
+
+    async function deleteEntity(id) {
+        if (!confirm('Вы уверены, что хотите удалить эту запись?')) return;
+
+        const token = localStorage.getItem('token');
+        try {
+            const response = await fetch(`/api/admin/${currentEntity}/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (response.ok) {
+                showToast('Запись удалена', 'success');
+                loadCrudData(currentEntity);
+            } else {
+                showToast('Ошибка удаления', 'error');
+            }
+        } catch (error) {
+            console.error('Error deleting:', error);
+            showToast('Ошибка соединения', 'error');
+        }
+    }
+
+    async function fetchCategories() {
+        const token = localStorage.getItem('token');
+        try {
+            const response = await fetch('/api/categories', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (response.ok) {
+                return await response.json();
+            }
+        } catch (error) {
+            console.error('Error fetching categories:', error);
+        }
+        return [];
+    }
+
+    window.generateSlugFromName = function(name) {
+        return name.toLowerCase()
+            .replace(/[^\w\s-]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-');
+    };
+
+    function generateProductFields(data, categories) {
+        const isEdit = !!data;
+
+        return `
+            <div>
+                <label class="form-label">Название</label>
+                <input type="text" name="name" id="product-name" class="form-input" value="${data?.name || ''}"
+                       oninput="document.getElementById('product-slug').value = generateSlugFromName(this.value)" required>
+            </div>
+            <div>
+                <label class="form-label">Slug (автоматически)</label>
+                <input type="text" name="slug" id="product-slug" class="form-input" value="${data?.slug || ''}" required>
+                <p class="text-xs mt-1" style="color:#9ca3af;">Автоматически генерируется из названия</p>
+            </div>
+            <div>
+                <label class="form-label">Описание</label>
+                <textarea name="description" class="form-input" rows="3">${data?.description || ''}</textarea>
+            </div>
+            <div>
+                <label class="form-label">Базовая цена</label>
+                <input type="number" name="base_price" class="form-input" value="${data?.base_price || ''}" required>
+            </div>
+            <div>
+                <label class="form-label">Количество</label>
+                <input type="number" name="stock" class="form-input" value="${data?.stock || '0'}" required>
+            </div>
+            <div>
+                <label class="form-label">Категория</label>
+                <select name="category_id" class="form-input" required>
+                    <option value="">Выберите категорию</option>
+                    ${categories.map(cat => `
+                        <option value="${cat.id}" ${data?.category_id === cat.id ? 'selected' : ''}>
+                            ${cat.name}
+                        </option>
+                    `).join('')}
+                </select>
+            </div>
+            <div class="${!isEdit ? 'opacity-50' : ''}">
+                <label class="form-label">Рейтинг ${!isEdit ? '(автоматически)' : ''}</label>
+                <input type="number" step="0.1" name="rating" class="form-input" value="${data?.rating || '0'}"
+                       ${!isEdit ? 'readonly' : ''}>
+                ${!isEdit ? '<p class="text-xs mt-1" style="color:#9ca3af;">Заполняется автоматически</p>' : ''}
+            </div>
+            <div class="${!isEdit ? 'opacity-50' : ''}">
+                <label class="form-label">Отзывы ${!isEdit ? '(автоматически)' : ''}</label>
+                <input type="number" name="reviews" class="form-input" value="${data?.reviews || '0'}"
+                       ${!isEdit ? 'readonly' : ''}>
+                ${!isEdit ? '<p class="text-xs mt-1" style="color:#9ca3af;">Заполняется автоматически</p>' : ''}
+            </div>
+            <div class="${!isEdit ? 'opacity-50' : ''}">
+                <label class="form-label">Продажи ${!isEdit ? '(автоматически)' : ''}</label>
+                <input type="number" name="sales" class="form-input" value="${data?.sales || '0'}"
+                       ${!isEdit ? 'readonly' : ''}>
+                ${!isEdit ? '<p class="text-xs mt-1" style="color:#9ca3af;">Заполняется автоматически</p>' : ''}
+            </div>
+            <div>
+                <label class="form-label">Изображение</label>
+                <div class="flex gap-2 items-center mb-2">
+                    <select id="image-type" class="form-input w-auto" onchange="toggleImageInput()">
+                        <option value="url">По ссылке</option>
+                        <option value="file">Загрузить файл</option>
+                    </select>
+                </div>
+                <div id="image-url-input">
+                    <input type="url" name="image_url" class="form-input" placeholder="https://..." value="${data?.image_url || ''}">
+                </div>
+                <div id="image-file-input" style="display:none;">
+                    <input type="file" name="image_file" accept="image/*" class="form-input">
+                    <p class="text-xs mt-1" style="color:#9ca3af;">Поддерживаются JPG, PNG, GIF до 5MB</p>
+                </div>
+                ${data?.image_url ? `
+                    <div class="mt-2">
+                        <img src="${data.image_url}" alt="Preview" class="w-20 h-20 object-cover rounded-lg">
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }
+
+    function generateEntityFields(entity, data) {
+        const isEdit = !!data;
+
+        const fields = {
+            categories: `
+                <div>
+                    <label class="form-label">Название</label>
+                    <input type="text" name="name" id="category-name" class="form-input" value="${data?.name || ''}"
+                           oninput="document.getElementById('category-slug').value = generateSlugFromName(this.value)" required>
+                </div>
+                <div>
+                    <label class="form-label">Slug (автоматически)</label>
+                    <input type="text" name="slug" id="category-slug" class="form-input" value="${data?.slug || ''}" required>
+                </div>
+                <div>
+                    <label class="form-label">Родительская категория ID</label>
+                    <input type="number" name="parent_id" class="form-input" value="${data?.parent_id || ''}">
+                </div>
+                <div>
+                    <label class="form-label">Изображение</label>
+                    <div class="flex gap-2 items-center mb-2">
+                        <select id="image-type" class="form-input w-auto" onchange="toggleImageInput()">
+                            <option value="url">По ссылке</option>
+                            <option value="file">Загрузить файл</option>
+                        </select>
+                    </div>
+                    <div id="image-url-input">
+                        <input type="url" name="image_url" class="form-input" placeholder="https://..." value="${data?.image_url || ''}">
+                    </div>
+                    <div id="image-file-input" style="display:none;">
+                        <input type="file" name="image_file" accept="image/*" class="form-input">
+                    </div>
+                </div>
+            `,
+            users: `
+                <div>
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-input" value="${data?.email || ''}" required>
+                </div>
+                <div>
+                    <label class="form-label">Имя</label>
+                    <input type="text" name="full_name" class="form-input" value="${data?.full_name || ''}">
+                </div>
+                <div>
+                    <label class="form-label">Роль</label>
+                    <select name="role" class="form-input">
+                        <option value="customer" ${data?.role === 'customer' ? 'selected' : ''}>Покупатель</option>
+                        <option value="admin" ${data?.role === 'admin' ? 'selected' : ''}>Админ</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Активен</label>
+                    <input type="checkbox" name="is_active" ${data?.is_active ? 'checked' : ''}>
+                </div>
+                <div>
+                    <label class="form-label">Аватар</label>
+                    <div class="flex gap-2 items-center mb-2">
+                        <select id="image-type" class="form-input w-auto" onchange="toggleImageInput()">
+                            <option value="url">По ссылке</option>
+                            <option value="file">Загрузить файл</option>
+                        </select>
+                    </div>
+                    <div id="image-url-input">
+                        <input type="url" name="avatar_url" class="form-input" placeholder="https://..." value="${data?.avatar_url || ''}">
+                    </div>
+                    <div id="image-file-input" style="display:none;">
+                        <input type="file" name="avatar_file" accept="image/*" class="form-input">
+                    </div>
+                </div>
+                ${!isEdit ? `
+                <div>
+                    <label class="form-label">Пароль</label>
+                    <input type="password" name="password" class="form-input" required>
+                </div>
+                ` : ''}
+            `,
+            modifiers: `
+                <div>
+                    <label class="form-label">ID товара</label>
+                    <input type="number" name="product_id" class="form-input" value="${data?.product_id || ''}" required>
+                </div>
+                <div>
+                    <label class="form-label">Модификатор (%)</label>
+                    <input type="number" name="modifier" class="form-input" value="${data?.modifier || '0'}" required>
+                </div>
+                <div>
+                    <label class="form-label">Причина</label>
+                    <input type="text" name="reason" class="form-input" value="${data?.reason || ''}">
+                </div>
+            `
+        };
+
+        return fields[entity] || '<p class="text-center py-4" style="color:#ff4757;">Неизвестная сущность</p>';
+    }
+
+    window.toggleImageInput = function() {
+        const type = document.getElementById('image-type').value;
+        const urlInput = document.getElementById('image-url-input');
+        const fileInput = document.getElementById('image-file-input');
+
+        if (type === 'url') {
+            urlInput.style.display = 'block';
+            fileInput.style.display = 'none';
+        } else {
+            urlInput.style.display = 'none';
+            fileInput.style.display = 'block';
+        }
+    };
+
+    function showCrudModal(mode, data = null) {
+        const modal = document.getElementById('crud-modal');
+        const title = document.getElementById('modal-title');
+        const formFields = document.getElementById('form-fields');
+
+        title.textContent = mode === 'add' ? 'Добавление записи' : 'Редактирование записи';
+
+        formFields.innerHTML = '<p class="text-center py-4" style="color:#9ca3af;">Загрузка формы...</p>';
+        modal.classList.remove('hidden');
+
+        setTimeout(async () => {
+            if (currentEntity === 'products') {
+                const categories = await fetchCategories();
+                formFields.innerHTML = generateProductFields(data, categories);
+            } else {
+                formFields.innerHTML = generateEntityFields(currentEntity, data);
+            }
+
+            setupFormSubmit(mode, data?.id);
+        }, 100);
+    }
+
+    function setupFormSubmit(mode, itemId = null) {
+        const form = document.getElementById('crud-form');
+
+        const newForm = form.cloneNode(true);
+        form.parentNode.replaceChild(newForm, form);
+
+        newForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+
+            const formData = new FormData(e.target);
+            const jsonData = {};
+
+            for (let [key, value] of formData.entries()) {
+                if (!key.includes('file') && !(value instanceof File)) {
+                    jsonData[key] = value;
+                }
+            }
+
+            if (jsonData.base_price) jsonData.base_price = parseFloat(jsonData.base_price);
+            if (jsonData.stock) jsonData.stock = parseInt(jsonData.stock);
+            if (jsonData.category_id) jsonData.category_id = parseInt(jsonData.category_id) || null;
+            if (jsonData.parent_id) jsonData.parent_id = parseInt(jsonData.parent_id) || null;
+            if (jsonData.modifier) jsonData.modifier = parseInt(jsonData.modifier);
+            if (jsonData.rating) jsonData.rating = parseFloat(jsonData.rating);
+            if (jsonData.reviews) jsonData.reviews = parseInt(jsonData.reviews);
+            if (jsonData.sales) jsonData.sales = parseInt(jsonData.sales);
+
+            jsonData.is_active = jsonData.is_active === 'on';
+
+            try {
+                const url = mode === 'edit'
+                    ? `/api/admin/${currentEntity}/${itemId}`
+                    : `/api/admin/${currentEntity}`;
+
+                const method = mode === 'edit' ? 'PUT' : 'POST';
+
+                const fileInput = document.querySelector('input[type="file"]');
+                if (fileInput && fileInput.files.length > 0) {
+                    const fileFormData = new FormData();
+                    fileFormData.append('file', fileInput.files[0]);
+
+                    const uploadResponse = await fetch('/api/admin/upload', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}` },
+                        body: fileFormData
+                    });
+
+                    if (uploadResponse.ok) {
+                        const uploadResult = await uploadResponse.json();
+                        if (currentEntity === 'users') {
+                            jsonData.avatar_url = uploadResult.url;
+                        } else {
+                            jsonData.image_url = uploadResult.url;
+                        }
+                    }
+                }
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(jsonData)
+                });
+
+                if (response.ok) {
+                    showToast('Данные сохранены', 'success');
+                    document.getElementById('crud-modal').classList.add('hidden');
+                    loadCrudData(currentEntity);
+                } else {
+                    const error = await response.json();
+                    showToast(error.detail || 'Ошибка сохранения', 'error');
+                }
+            } catch (error) {
+                console.error('Error saving:', error);
+                showToast('Ошибка соединения', 'error');
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Обновляем токен из localStorage
+        authToken = localStorage.getItem('token');
+
+        lucide.createIcons();
+        checkAuthAndUpdateUI();
+        updateLastUpdateDisplay();
+
+        document.getElementById('chat-toggle')?.addEventListener('click', toggleChat);
+        document.getElementById('chat-close')?.addEventListener('click', toggleChat);
+        document.getElementById('chat-send')?.addEventListener('click', sendChatMessage);
+        document.getElementById('chat-input')?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChatMessage();
+        });
+
+        document.querySelectorAll('.chat-suggestion').forEach(suggestion => {
+            suggestion.addEventListener('click', () => {
+                document.getElementById('chat-input').value = suggestion.dataset.text;
+            });
+        });
+
+        const crudOverlay = document.getElementById('crud-overlay');
+        const crudClose = document.getElementById('crud-close');
+        const crudBackdrop = document.getElementById('crud-backdrop');
+
+        if (crudClose) {
+            crudClose.addEventListener('click', () => {
+                crudOverlay.style.display = 'none';
+            });
+        }
+
+        if (crudBackdrop) {
+            crudBackdrop.addEventListener('click', () => {
+                crudOverlay.style.display = 'none';
+            });
+        }
+
+        document.querySelectorAll('.entity-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.entity-tab').forEach(t => {
+                    t.classList.remove('active');
+                });
+                tab.classList.add('active');
+                loadCrudData(tab.dataset.entity);
+            });
+        });
+
+        document.getElementById('add-entity-btn')?.addEventListener('click', () => {
+            showCrudModal('add');
+        });
+
+        document.getElementById('modal-close')?.addEventListener('click', () => {
+            document.getElementById('crud-modal').classList.add('hidden');
+        });
+
+        document.getElementById('modal-cancel')?.addEventListener('click', () => {
+            document.getElementById('crud-modal').classList.add('hidden');
+        });
+    });
+</script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
