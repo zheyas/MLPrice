@@ -1,3 +1,4 @@
+import markdown
 from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
@@ -223,3 +224,29 @@ def crud_edit_page(request: Request, entity: str, item_id: int):
         "mode": "edit",
         "item_id": item_id
     })
+
+
+@app.get("/about", response_class=templates.TemplateResponse)
+async def about_page(request: Request):
+    # Читаем README.md
+    readme_path = os.path.join(os.path.dirname(__file__), "README.md")
+
+    try:
+        with open(readme_path, "r", encoding="utf-8") as f:
+            readme_content = f.read()
+
+        # Конвертируем Markdown в HTML
+        html_content = markdown.markdown(
+            readme_content,
+            extensions=['fenced_code', 'codehilite', 'tables']
+        )
+    except FileNotFoundError:
+        html_content = "<p class='text-center py-8' style='color:#9ca3af;'>README.md не найден</p>"
+
+    return templates.TemplateResponse(
+        "about.html",
+        {
+            "request": request,
+            "content": html_content
+        }
+    )

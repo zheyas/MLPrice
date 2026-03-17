@@ -540,12 +540,22 @@
                 </div>
             </div>
             <div class="flex items-center gap-4" id="auth-buttons">
-                <a href="/cart" id="cart-btn" class="relative p-2 rounded-lg transition hover:bg-white/5" style="color:#FF69B4;">
-                    <i data-lucide="shopping-cart" style="width:22px;height:22px;"></i>
-                    <span id="cart-count" class="absolute -top-1 -right-1 w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center" style="background:#ff4757;color:#fff;display:none;">0</span>
-                </a>
-                <div id="auth-button-container"></div>
-            </div>
+    <a href="/cart" id="cart-btn" class="relative p-2 rounded-lg transition hover:bg-white/5" style="color:#FF69B4;">
+        <i data-lucide="shopping-cart" style="width:22px;height:22px;"></i>
+        <span id="cart-count" class="absolute -top-1 -right-1 w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center" style="background:#ff4757;color:#fff;display:none;">0</span>
+    </a>
+
+    <!-- Ссылка О нас -->
+    <a href="/about" class="px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5"
+       style="background:rgba(20,25,30,0.8); border:1px solid #FF69B4; color:#FF69B4; backdrop-filter:blur(8px);"
+       onmouseenter="this.style.background='rgba(255,105,180,0.15)'"
+       onmouseleave="this.style.background='rgba(20,25,30,0.8)'">
+        <i data-lucide="info" style="width:14px;height:14px;"></i> О нас
+    </a>
+
+    <div id="auth-button-container"></div>
+</div>
+
         </div>
     </header>
 
